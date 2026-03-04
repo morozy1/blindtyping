@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>keybr-стиль тренажёр печати</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            background: #1a1e24;
+            color: #e3e9f2;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        /* Блок 1: статистика + дневная цель + буквы + кнопка обновления */
+        .top-block {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .stats {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 300;
+        }
+        .stats-item {
+            background: transparent;
+        }
+        .stats-value {
+            font-weight: 600;
+            color: #a3d0a3;
+            margin-left: 8px;
+        }
+
+        /* Дневная цель */
+        .daily-goal {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .goal-label {
+            font-size: 16px;
+            color: #b0b0b0;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .goal-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #2d2d2d;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .goal-progress-fill {
+            height: 100%;
+            background: #a3d0a3;
+            width: 0%;
+            transition: width 0.2s;
+        }
+
+        .letters-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .letter-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.25rem 0.5rem;
+            font-size: 1.6rem;
+            font-weight: 300;
+            color: #5f6b7a;
+            letter-spacing: 0.5px;
+        }
+        .letter-item {
+            cursor: pointer;
+            user-select: none;
+            transition: 0.1s;
+            padding: 0 2px;
+        }
+        .letter-item.active {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .letter-item.problem {
+            text-decoration: underline wavy #a3d0a3 2px;
+            text-underline-offset: 6px;
+        }
+        .refresh-btn {
+            background: #1e232b;
+            border: none;
+            color: #a3d0a3;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .refresh-btn:hover {
+            background: #2d3745;
+        }
+        .problem-letter {
+            background: transparent;
+            text-align: center;
+            font-size: 18px;
+            color: #d97a7a;
+            font-weight: 500;
+        }
+
+        /* Блок 2: текст */
+        .text-block {
+            width: 100%;
+        }
+        .text-display {
+            background: #13171f;
+            border: none;
+            border-radius: 24px;
+            padding: 30px 35px;
+            font-family: 'Courier New', monospace;
+            font-size: 36px;
+            line-height: 1.6;
+            color: #e3e9f2;
+            word-break: break-all;
+            letter-spacing: 1px;
+        }
+        .char {
+            display: inline-block;
+            transition: 0.1s;
+        }
+        .char.correct {
+            color: #a3d0a3;
+        }
+        .char.error {
+            color: #d97a7a;
+            background: rgba(220, 120, 120, 0.2);
+            border-radius: 4px;
+        }
+        .char.current {
+            background: #3a4c6b;
+            color: white;
+            border-radius: 4px;
+        }
+
+        /* Блок 3: клавиатура */
+        .keyboard-block {
+            width: 100%;
+        }
+        .keyboard {
+            margin-top: 0;
+        }
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .key {
+            background: #1e232b;
+            border: none;
+            color: #b7c5da;
+            min-width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 500;
+            box-shadow: 0 4px 0 #0b0e12;
+            transition: 0.1s ease;
+            text-transform: uppercase;
+            cursor: default;
+        }
+        .key.pressed {
+            background: #4b6e9c;
+            color: white;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1e3a5f;
+        }
+        .key.next {
+            outline: 2px solid #a3d0a3;
+            outline-offset: 2px;
+        }
+
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Блок 1 -->
+        <div class="top-block">
+            <div class="stats">
+                <div class="stats-item">Speed <span class="stats-value" id="wpm">0</span> wpm</div>
+                <div class="stats-item">Accuracy <span class="stats-value" id="accuracy">100</span>%</div>
+            </div>
+
+            <!-- Дневная цель -->
+            <div class="daily-goal">
+                <div class="goal-label">
+                    <span>Daily goal</span>
+                    <span><span id="completed-lessons">0</span>/<span id="goal-lessons">10</span> lessons</span>
+                </div>
+                <div class="goal-progress-bar">
+                    <div class="goal-progress-fill" id="goal-progress-fill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="letters-panel">
+                <div class="letter-row" id="letter-row"></div>
+                <div class="refresh-btn" id="refresh-text">⟲</div>
+            </div>
+            <div class="problem-letter" id="problem-letter">Problem letter: -</div>
+        </div>
+
+        <!-- Блок 2 -->
+        <div class="text-block">
+            <div class="text-display" id="text-display"></div>
+        </div>
+
+        <!-- Блок 3 -->
+        <div class="keyboard-block">
+            <div class="keyboard" id="keyboard"></div>
+        </div>
+
+        <input type="text" id="hidden-input" autofocus>
+    </div>
+
+    <script>
+        (function() {
+            const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            const WORD_DICT = [
+                "the","be","to","of","and","a","in","that","have","it",
+                "for","not","on","with","he","as","you","do","at","this",
+                "but","his","by","from","they","we","say","her","she","or",
+                "an","will","my","one","all","would","there","their","what",
+                "so","up","out","if","about","who","get","which","go","me"
+            ].map(w => w.toLowerCase());
+
+            // --- Состояние ---
+            const state = {
+                selectedLetters: new Set(['A','S','D','F','J','K','L']),
+                text: '',
+                chars: [],
+                currentIndex: 0,
+                mistakePositions: new Set(),
+                startTime: null,
+                totalPresses: 0,
+                errorCount: 0,
+                letterStats: {},
+                problemLetter: null
+            };
+
+            ALPHABET.forEach(l => state.letterStats[l] = { total: 0, errors: 0 });
+
+            // --- Дневная цель ---
+            const GOAL_LESSONS = 10; // целевое количество уроков в день
+            let completedLessons = 0; // за сегодня
+
+            // Загружаем из localStorage
+            function loadDailyProgress() {
+                const saved = localStorage.getItem('daily_lessons');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    const today = new Date().toDateString();
+                    if (data.date === today) {
+                        completedLessons = data.count;
+                    } else {
+                        completedLessons = 0;
+                    }
+                } else {
+                    completedLessons = 0;
+                }
+                updateGoalDisplay();
+            }
+
+            function saveDailyProgress() {
+                const data = {
+                    date: new Date().toDateString(),
+                    count: completedLessons
+                };
+                localStorage.setItem('daily_lessons', JSON.stringify(data));
+            }
+
+            function incrementLesson() {
+                if (completedLessons < GOAL_LESSONS) {
+                    completedLessons++;
+                }
+                saveDailyProgress();
+                updateGoalDisplay();
+            }
+
+            function updateGoalDisplay() {
+                document.getElementById('completed-lessons').textContent = completedLessons;
+                document.getElementById('goal-lessons').textContent = GOAL_LESSONS;
+                const percent = (completedLessons / GOAL_LESSONS) * 100;
+                document.getElementById('goal-progress-fill').style.width = percent + '%';
+            }
+
+            // --- Генерация длинного текста (как на keybr) ---
+            function generateText() {
+                let letters = Array.from(state.selectedLetters);
+                if (letters.length === 0) return "??? выберите буквы";
+
+                let lettersPool = [...letters];
+                if (state.problemLetter && state.selectedLetters.has(state.problemLetter)) {
+                    for (let i = 0; i < 5; i++) lettersPool.push(state.problemLetter);
+                }
+
+                const possibleWords = WORD_DICT.filter(word => {
+                    for (let ch of word) {
+                        if (!state.selectedLetters.has(ch.toUpperCase())) return false;
+                    }
+                    return true;
+                });
+
+                let words = [];
+                if (possibleWords.length > 0) {
+                    // Увеличиваем количество слов до 40-50, чтобы текст был длиннее
+                    for (let i = 0; i < 45; i++) {
+                        const randomWord = possibleWords[Math.floor(Math.random() * possibleWords.length)];
+                        words.push(randomWord);
+                    }
+                } else {
+                    for (let i = 0; i < 50; i++) {
+                        let len = Math.floor(Math.random() * 3) + 2;
+                        let w = '';
+                        for (let j = 0; j < len; j++) {
+                            const randomLetter = lettersPool[Math.floor(Math.random() * lettersPool.length)].toLowerCase();
+                            w += randomLetter;
+                        }
+                        words.push(w);
+                    }
+                }
+                return words.join(' ');
+            }
+
+            // --- Остальные функции (без изменений, кроме вызова incrementLesson при завершении) ---
+
+            const letterRow = document.getElementById('letter-row');
+            const textDisplay = document.getElementById('text-display');
+            const hiddenInput = document.getElementById('hidden-input');
+            const refreshBtn = document.getElementById('refresh-text');
+            const wpmSpan = document.getElementById('wpm');
+            const accuracySpan = document.getElementById('accuracy');
+            const problemSpan = document.getElementById('problem-letter');
+            const keyboardDiv = document.getElementById('keyboard');
+
+            function renderKeyboard() {
+                const rows = [
+                    ['Q','W','E','R','T','Y','U','I','O','P'],
+                    ['A','S','D','F','G','H','J','K','L',';'],
+                    ['Z','X','C','V','B','N','M',',','.','/']
+                ];
+                let html = '';
+                rows.forEach(row => {
+                    html += '<div class="keyboard-row">';
+                    row.forEach(key => {
+                        html += `<div class="key" data-key="${key.toLowerCase()}">${key}</div>`;
+                    });
+                    html += '</div>';
+                });
+                html += '<div class="keyboard-row"><div class="key" data-key=" " style="min-width:300px;">Space</div></div>';
+                keyboardDiv.innerHTML = html;
+            }
+            renderKeyboard();
+
+            function highlightNextKey() {
+                const nextChar = state.chars[state.currentIndex];
+                document.querySelectorAll('.key').forEach(key => {
+                    key.classList.remove('next');
+                    if (nextChar && key.dataset.key === nextChar.toLowerCase()) {
+                        key.classList.add('next');
+                    }
+                });
+            }
+
+            function updateProblemLetter() {
+                let maxRatio = 0;
+                let problem = null;
+                for (let [letter, stats] of Object.entries(state.letterStats)) {
+                    if (stats.total > 0 && state.selectedLetters.has(letter)) {
+                        const ratio = stats.errors / stats.total;
+                        if (ratio > maxRatio) {
+                            maxRatio = ratio;
+                            problem = letter;
+                        }
+                    }
+                }
+                state.problemLetter = problem;
+                problemSpan.textContent = problem ? `Problem letter: ${problem}` : 'Problem letter: -';
+                renderLetterRow();
+            }
+
+            function resetAndNewText() {
+                state.text = generateText();
+                state.chars = state.text.split('');
+                state.currentIndex = 0;
+                state.mistakePositions.clear();
+                state.startTime = null;
+                state.totalPresses = 0;
+                state.errorCount = 0;
+                renderText();
+                updateStats();
+                highlightNextKey();
+                updateProblemLetter();
+            }
+
+            function renderText() {
+                let html = '';
+                state.chars.forEach((ch, i) => {
+                    let classes = 'char';
+                    if (i === state.currentIndex) classes += ' current';
+                    else if (i < state.currentIndex) {
+                        classes += state.mistakePositions.has(i) ? ' error' : ' correct';
+                    }
+                    html += `<span class="${classes}">${ch === ' ' ? '&nbsp;' : ch}</span>`;
+                });
+                textDisplay.innerHTML = html;
+            }
+
+            function updateStats() {
+                if (!state.startTime) {
+                    wpmSpan.textContent = '0';
+                    accuracySpan.textContent = '100';
+                    return;
+                }
+                const now = Date.now();
+                const elapsedMinutes = (now - state.startTime) / 60000;
+                if (elapsedMinutes <= 0) return;
+
+                const correctChars = state.currentIndex - state.mistakePositions.size;
+                const wpm = Math.round((correctChars / 5) / elapsedMinutes);
+                const accuracy = state.totalPresses > 0 ? Math.round(((state.totalPresses - state.errorCount) / state.totalPresses) * 100) : 100;
+
+                wpmSpan.textContent = wpm;
+                accuracySpan.textContent = accuracy;
+            }
+
+            function renderLetterRow() {
+                let html = '';
+                ALPHABET.forEach(letter => {
+                    let classes = 'letter-item';
+                    if (state.selectedLetters.has(letter)) classes += ' active';
+                    if (state.problemLetter === letter) classes += ' problem';
+                    html += `<span class="${classes}" data-letter="${letter}">${letter}</span>`;
+                });
+                letterRow.innerHTML = html;
+                document.querySelectorAll('.letter-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const letter = item.dataset.letter;
+                        if (state.selectedLetters.has(letter)) {
+                            state.selectedLetters.delete(letter);
+                        } else {
+                            state.selectedLetters.add(letter);
+                        }
+                        renderLetterRow();
+                        resetAndNewText();
+                    });
+                });
+            }
+
+            hiddenInput.addEventListener('keydown', (e) => {
+                const key = e.key;
+                if (key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta' || key === 'CapsLock') return;
+                e.preventDefault();
+
+                const keyElement = document.querySelector(`.key[data-key="${key.toLowerCase()}"]`);
+                if (keyElement) keyElement.classList.add('pressed');
+
+                if (!state.startTime && state.chars.length > 0) {
+                    state.startTime = Date.now();
+                }
+
+                if (key === 'Backspace') {
+                    if (state.currentIndex > 0) {
+                        state.currentIndex--;
+                        renderText();
+                        highlightNextKey();
+                        updateStats();
+                    }
+                    return;
+                }
+
+                if (state.currentIndex >= state.chars.length) {
+                    resetAndNewText();
+                    return;
+                }
+
+                if (key.length === 1) {
+                    state.totalPresses++;
+                    const expectedChar = state.chars[state.currentIndex];
+                    const isCorrect = (key === expectedChar);
+
+                    if (isCorrect) {
+                        state.currentIndex++;
+                    } else {
+                        state.errorCount++;
+                        state.mistakePositions.add(state.currentIndex);
+                        const expectedUpper = expectedChar.toUpperCase();
+                        if (state.letterStats[expectedUpper]) {
+                            state.letterStats[expectedUpper].errors++;
+                        }
+                        updateProblemLetter();
+                    }
+
+                    renderText();
+                    highlightNextKey();
+                    updateStats();
+
+                    if (state.currentIndex >= state.chars.length) {
+                        // Урок завершён
+                        incrementLesson();
+                        resetAndNewText();
+                    }
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                const key = e.key;
+                const keyElement = document.querySelector(`.key[data-key="${key.toLowerCase()}"]`);
+                if (keyElement) keyElement.classList.remove('pressed');
+            });
+
+            hiddenInput.addEventListener('blur', () => {
+                setTimeout(() => hiddenInput.focus(), 10);
+            });
+
+            refreshBtn.addEventListener('click', () => {
+                resetAndNewText();
+            });
+
+            // Инициализация
+            loadDailyProgress();
+            renderLetterRow();
+            resetAndNewText();
+        })();
+    </script>
+</body>
+</html>
