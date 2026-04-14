@@ -28,8 +28,6 @@
             flex-direction: column;
             gap: 40px;
         }
-
-        /* Блок 1: статистика + дневная цель + буквы + кнопка обновления */
         .top-block {
             display: flex;
             flex-direction: column;
@@ -50,8 +48,6 @@
             color: #a3d0a3;
             margin-left: 8px;
         }
-
-        /* Дневная цель */
         .daily-goal {
             display: flex;
             flex-direction: column;
@@ -81,7 +77,6 @@
             width: 0%;
             transition: width 0.2s;
         }
-
         .letters-panel {
             display: flex;
             align-items: center;
@@ -137,8 +132,6 @@
             color: #d97a7a;
             font-weight: 500;
         }
-
-        /* Блок 2: текст */
         .text-block {
             width: 100%;
         }
@@ -148,7 +141,7 @@
             border-radius: 24px;
             padding: 30px 35px;
             font-family: 'Courier New', monospace;
-            font-size: 36px;
+            font-size: 32px;
             line-height: 1.6;
             color: #e3e9f2;
             word-break: break-all;
@@ -171,8 +164,6 @@
             color: white;
             border-radius: 4px;
         }
-
-        /* Блок 3: клавиатура */
         .keyboard-block {
             width: 100%;
         }
@@ -213,7 +204,6 @@
             outline: 2px solid #a3d0a3;
             outline-offset: 2px;
         }
-
         #hidden-input {
             position: absolute;
             opacity: 0;
@@ -224,14 +214,11 @@
 </head>
 <body>
     <div class="container">
-        <!-- Блок 1 -->
         <div class="top-block">
             <div class="stats">
                 <div class="stats-item">Speed <span class="stats-value" id="wpm">0</span> wpm</div>
                 <div class="stats-item">Accuracy <span class="stats-value" id="accuracy">100</span>%</div>
             </div>
-
-            <!-- Дневная цель -->
             <div class="daily-goal">
                 <div class="goal-label">
                     <span>Daily goal</span>
@@ -241,39 +228,46 @@
                     <div class="goal-progress-fill" id="goal-progress-fill" style="width: 0%;"></div>
                 </div>
             </div>
-
             <div class="letters-panel">
                 <div class="letter-row" id="letter-row"></div>
                 <div class="refresh-btn" id="refresh-text">⟲</div>
             </div>
             <div class="problem-letter" id="problem-letter">Problem letter: -</div>
         </div>
-
-        <!-- Блок 2 -->
         <div class="text-block">
             <div class="text-display" id="text-display"></div>
         </div>
-
-        <!-- Блок 3 -->
         <div class="keyboard-block">
             <div class="keyboard" id="keyboard"></div>
         </div>
-
         <input type="text" id="hidden-input" autofocus>
     </div>
 
     <script>
         (function() {
             const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            // Расширенный словарь с длинными словами (5-9 букв)
             const WORD_DICT = [
-                "the","be","to","of","and","a","in","that","have","it",
-                "for","not","on","with","he","as","you","do","at","this",
-                "but","his","by","from","they","we","say","her","she","or",
-                "an","will","my","one","all","would","there","their","what",
-                "so","up","out","if","about","who","get","which","go","me"
+                "the","be","to","of","and","a","in","that","have","it","for","not","on","with","he","as","you","do","at","this",
+                "but","his","by","from","they","we","say","her","she","or","an","will","my","one","all","would","there","their","what",
+                "so","up","out","if","about","who","get","which","go","me","him","us","them","no","yes","can","may","just","like",
+                "time","year","people","way","day","man","thing","woman","life","child","world","school","state","family","student",
+                "group","country","problem","hand","part","place","case","week","company","system","program","question","work","government",
+                "number","home","water","room","mother","area","money","story","fact","month","lot","right","study","book","eye","job",
+                "word","business","issue","side","kind","head","house","service","friend","father","power","hour","game","line","end",
+                "member","law","car","city","community","name","president","team","minute","idea","kid","body","information","back",
+                "parent","face","others","level","office","door","health","person","art","war","history","party","result","change",
+                "morning","reason","research","girl","guy","moment","air","teacher","force","education",
+                // длинные слова 5-9 букв
+                "another","between","without","through","because","something","everything","nothing","morning","evening","yesterday",
+                "tomorrow","beautiful","wonderful","important","different","difficult","possible","necessary","experience","knowledge",
+                "community","university","international","organization","development","environment","government","information",
+                "opportunity","performance","technology","understanding","management","leadership","friendship","relationship",
+                "challenge","advantage","principle","conference","education","intelligence","imagination","communication","celebration",
+                "direction","connection","preparation","application","investment","improvement","achievement","encouragement",
+                "agreement","assignment","commitment","engagement","requirement","performance","establishment","implementation"
             ].map(w => w.toLowerCase());
 
-            // --- Состояние ---
             const state = {
                 selectedLetters: new Set(['A','S','D','F','J','K','L']),
                 text: '',
@@ -290,42 +284,27 @@
             ALPHABET.forEach(l => state.letterStats[l] = { total: 0, errors: 0 });
 
             // --- Дневная цель ---
-            const GOAL_LESSONS = 10; // целевое количество уроков в день
-            let completedLessons = 0; // за сегодня
+            const GOAL_LESSONS = 10;
+            let completedLessons = 0;
 
-            // Загружаем из localStorage
             function loadDailyProgress() {
                 const saved = localStorage.getItem('daily_lessons');
                 if (saved) {
                     const data = JSON.parse(saved);
                     const today = new Date().toDateString();
-                    if (data.date === today) {
-                        completedLessons = data.count;
-                    } else {
-                        completedLessons = 0;
-                    }
-                } else {
-                    completedLessons = 0;
-                }
+                    if (data.date === today) completedLessons = data.count;
+                    else completedLessons = 0;
+                } else completedLessons = 0;
                 updateGoalDisplay();
             }
-
             function saveDailyProgress() {
-                const data = {
-                    date: new Date().toDateString(),
-                    count: completedLessons
-                };
-                localStorage.setItem('daily_lessons', JSON.stringify(data));
+                localStorage.setItem('daily_lessons', JSON.stringify({ date: new Date().toDateString(), count: completedLessons }));
             }
-
             function incrementLesson() {
-                if (completedLessons < GOAL_LESSONS) {
-                    completedLessons++;
-                }
+                if (completedLessons < GOAL_LESSONS) completedLessons++;
                 saveDailyProgress();
                 updateGoalDisplay();
             }
-
             function updateGoalDisplay() {
                 document.getElementById('completed-lessons').textContent = completedLessons;
                 document.getElementById('goal-lessons').textContent = GOAL_LESSONS;
@@ -333,46 +312,68 @@
                 document.getElementById('goal-progress-fill').style.width = percent + '%';
             }
 
-            // --- Генерация длинного текста (как на keybr) ---
+            // --- Генерация длинного и разнообразного текста (слова 3-9 букв, средняя 6-7) ---
             function generateText() {
                 let letters = Array.from(state.selectedLetters);
                 if (letters.length === 0) return "??? выберите буквы";
 
+                // Реальные слова, которые можно составить из выбранных букв
+                let possibleWords = [];
+                if (letters.length >= 2) {
+                    possibleWords = WORD_DICT.filter(word => {
+                        for (let ch of word) {
+                            if (!state.selectedLetters.has(ch.toUpperCase())) return false;
+                        }
+                        return true;
+                    });
+                }
+
+                // Добавляем проблемную букву чаще в пул для случайных слов
                 let lettersPool = [...letters];
                 if (state.problemLetter && state.selectedLetters.has(state.problemLetter)) {
-                    for (let i = 0; i < 5; i++) lettersPool.push(state.problemLetter);
+                    for (let i = 0; i < 4; i++) lettersPool.push(state.problemLetter);
                 }
 
-                const possibleWords = WORD_DICT.filter(word => {
-                    for (let ch of word) {
-                        if (!state.selectedLetters.has(ch.toUpperCase())) return false;
+                // Функция генерации случайного "слова" из букв (длина 5-9 символов, в среднем 7)
+                function randomGibberish() {
+                    const len = Math.floor(Math.random() * 5) + 5; // 5,6,7,8,9
+                    let word = '';
+                    for (let i = 0; i < len; i++) {
+                        const randLetter = lettersPool[Math.floor(Math.random() * lettersPool.length)].toLowerCase();
+                        word += randLetter;
                     }
-                    return true;
-                });
+                    return word;
+                }
 
-                let words = [];
-                if (possibleWords.length > 0) {
-                    // Увеличиваем количество слов до 40-50, чтобы текст был длиннее
-                    for (let i = 0; i < 45; i++) {
-                        const randomWord = possibleWords[Math.floor(Math.random() * possibleWords.length)];
-                        words.push(randomWord);
-                    }
-                } else {
-                    for (let i = 0; i < 50; i++) {
-                        let len = Math.floor(Math.random() * 3) + 2;
-                        let w = '';
-                        for (let j = 0; j < len; j++) {
-                            const randomLetter = lettersPool[Math.floor(Math.random() * lettersPool.length)].toLowerCase();
-                            w += randomLetter;
+                // Создаём текст: 45-55 слов (достаточно длинный)
+                const totalWords = 45 + Math.floor(Math.random() * 15);
+                const resultWords = [];
+
+                for (let i = 0; i < totalWords; i++) {
+                    // Если есть реальные слова, используем их с вероятностью 60%, иначе случайную абракадабру
+                    if (possibleWords.length > 0 && Math.random() < 0.6) {
+                        let randomWord = possibleWords[Math.floor(Math.random() * possibleWords.length)];
+                        // Если слово слишком короткое (<5 букв), иногда заменяем на случайное, чтобы средняя длина была больше
+                        if (randomWord.length < 4 && Math.random() < 0.5) {
+                            resultWords.push(randomGibberish());
+                        } else {
+                            resultWords.push(randomWord);
                         }
-                        words.push(w);
+                    } else {
+                        resultWords.push(randomGibberish());
                     }
                 }
-                return words.join(' ');
+
+                // Перемешаем слова, чтобы избежать однообразия
+                for (let i = resultWords.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [resultWords[i], resultWords[j]] = [resultWords[j], resultWords[i]];
+                }
+
+                return resultWords.join(' ');
             }
 
-            // --- Остальные функции (без изменений, кроме вызова incrementLesson при завершении) ---
-
+            // --- Остальной код (рендер, обработка, статистика) без изменений ---
             const letterRow = document.getElementById('letter-row');
             const textDisplay = document.getElementById('text-display');
             const hiddenInput = document.getElementById('hidden-input');
@@ -464,11 +465,9 @@
                 const now = Date.now();
                 const elapsedMinutes = (now - state.startTime) / 60000;
                 if (elapsedMinutes <= 0) return;
-
                 const correctChars = state.currentIndex - state.mistakePositions.size;
                 const wpm = Math.round((correctChars / 5) / elapsedMinutes);
                 const accuracy = state.totalPresses > 0 ? Math.round(((state.totalPresses - state.errorCount) / state.totalPresses) * 100) : 100;
-
                 wpmSpan.textContent = wpm;
                 accuracySpan.textContent = accuracy;
             }
@@ -485,11 +484,8 @@
                 document.querySelectorAll('.letter-item').forEach(item => {
                     item.addEventListener('click', () => {
                         const letter = item.dataset.letter;
-                        if (state.selectedLetters.has(letter)) {
-                            state.selectedLetters.delete(letter);
-                        } else {
-                            state.selectedLetters.add(letter);
-                        }
+                        if (state.selectedLetters.has(letter)) state.selectedLetters.delete(letter);
+                        else state.selectedLetters.add(letter);
                         renderLetterRow();
                         resetAndNewText();
                     });
@@ -500,14 +496,9 @@
                 const key = e.key;
                 if (key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta' || key === 'CapsLock') return;
                 e.preventDefault();
-
                 const keyElement = document.querySelector(`.key[data-key="${key.toLowerCase()}"]`);
                 if (keyElement) keyElement.classList.add('pressed');
-
-                if (!state.startTime && state.chars.length > 0) {
-                    state.startTime = Date.now();
-                }
-
+                if (!state.startTime && state.chars.length > 0) state.startTime = Date.now();
                 if (key === 'Backspace') {
                     if (state.currentIndex > 0) {
                         state.currentIndex--;
@@ -517,17 +508,14 @@
                     }
                     return;
                 }
-
                 if (state.currentIndex >= state.chars.length) {
                     resetAndNewText();
                     return;
                 }
-
                 if (key.length === 1) {
                     state.totalPresses++;
                     const expectedChar = state.chars[state.currentIndex];
                     const isCorrect = (key === expectedChar);
-
                     if (isCorrect) {
                         state.currentIndex++;
                     } else {
@@ -539,13 +527,10 @@
                         }
                         updateProblemLetter();
                     }
-
                     renderText();
                     highlightNextKey();
                     updateStats();
-
                     if (state.currentIndex >= state.chars.length) {
-                        // Урок завершён
                         incrementLesson();
                         resetAndNewText();
                     }
@@ -558,15 +543,9 @@
                 if (keyElement) keyElement.classList.remove('pressed');
             });
 
-            hiddenInput.addEventListener('blur', () => {
-                setTimeout(() => hiddenInput.focus(), 10);
-            });
+            hiddenInput.addEventListener('blur', () => setTimeout(() => hiddenInput.focus(), 10));
+            refreshBtn.addEventListener('click', () => resetAndNewText());
 
-            refreshBtn.addEventListener('click', () => {
-                resetAndNewText();
-            });
-
-            // Инициализация
             loadDailyProgress();
             renderLetterRow();
             resetAndNewText();
